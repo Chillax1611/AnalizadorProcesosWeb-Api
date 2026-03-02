@@ -1,7 +1,3 @@
-¡Aquí tienes el contenido listo para copiar y pegar! Lo he ajustado para que refleje exactamente tu nueva estructura de Monorepo (API + Web) y resalte el nivel profesional de tu trabajo para la UNACH.
-
-Para agregarlo, solo haz clic en el botón verde "Add a README" que aparece en tu GitHub y pega lo siguiente:
-
 Analizador de Procesos Web & API - UNACH
 Descripción del Proyecto
 Esta solución integral de Inteligencia Académica fue desarrollada para la Universidad Nacional de Chimborazo (UNACH) con el objetivo de optimizar el procesamiento masivo de heteroevaluaciones docentes. El sistema permite analizar y monitorear más de 1,000 registros en tiempo real, garantizando la integridad de los datos mediante una arquitectura desacoplada.
