@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../AnalizadorProcesos.Api/AnalizadorProcesos.Api.csproj" Id="2e0bd434-3f32-40a4-ad19-1b9fd24c6477" />
+  <Project Path="AnalizadorProcesosWeb.csproj" />
+</Solution>

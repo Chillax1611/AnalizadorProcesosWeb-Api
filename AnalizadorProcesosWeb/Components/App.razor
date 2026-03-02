@@ -1,0 +1,90 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["AnalizadorProcesosWeb.styles.css"]" />
+    <ImportMap />
+    <link rel="icon" type="image/png" href="favicon.png" />
+
+    @* Desactivamos el prerrenderizado para asegurar que JS se cargue correctamente en la Dell *@
+    <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+
+<body>
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+
+    @* Librería Chart.js para los gráficos de la UNACH *@
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // CORRECCIÓN: Renombramos a 'setupChart' y añadimos 'chartTitle' para sincronizar con Dashboard.razor
+        window.setupChart = (canvasId, labels, data, chartTitle) => {
+            const ctx = document.getElementById(canvasId);
+            if (!ctx) return;
+
+            // Limpieza de gráficos previos para evitar errores visuales al filtrar
+            if (window.myChart) { window.myChart.destroy(); }
+
+            window.myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Promedio de Evaluación',
+                        data: data,
+                        backgroundColor: 'rgba(157, 34, 53, 0.8)', // Rojo Burdeos UNACH
+                        borderColor: '#9D2235',
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: {
+                            display: true,
+                            text: chartTitle, // Usamos el título que viene de C#
+                            font: { size: 16, weight: 'bold' }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, max: 5 },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45,
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+        };
+
+        // Función de descarga para reportes CSV
+        window.downloadFile = (fileName, content) => {
+            const BOM = '\uFEFF';
+            const blob = new Blob([BOM + content], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = fileName;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        };
+    </script>
+</body>
+
+</html>

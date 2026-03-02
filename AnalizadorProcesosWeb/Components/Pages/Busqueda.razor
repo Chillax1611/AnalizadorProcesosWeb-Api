@@ -1,0 +1,128 @@
+﻿@page "/busqueda"
+@using AnalizadorProcesosWeb.Models
+@using AnalizadorProcesosWeb.Services
+@* MODIFICACIÓN: Se eliminaron las líneas @inject porque ya están en Busqueda.razor.cs *@
+
+<div class="container mt-4">
+    @* --- CABECERA --- *@
+    <div class="mb-4">
+        <h2 class="fw-bold text-dark"><i class="bi bi-person-bounding-box text-primary"></i> Gestión de Docentes</h2>
+        <p class="text-muted">Consulte información individual o procese facultades completas de la UNACH.</p>
+    </div>
+
+    @* --- BARRA DE BÚSQUEDA --- *@
+    <div class="card shadow-sm mb-4 border-0 bg-light">
+        <div class="card-body">
+            <div class="input-group input-group-lg">
+                <select class="form-select fw-bold text-primary" style="max-width: 200px;" @bind="criterioSeleccionado">
+                    <option value="Nombre">POR NOMBRE</option>
+                    <option value="Carrera">POR CARRERA</option>
+                </select>
+
+                <input type="text" class="form-control border-start-0 shadow-none"
+                       placeholder="Ingrese el término de búsqueda..."
+                       @bind="terminoBusqueda" @bind:event="oninput" @onkeyup="HandleKeyUp" />
+
+                <button class="btn btn-primary px-4 fw-bold"
+                        @onclick="RealizarBusqueda"
+                        disabled="@(estaBuscando || string.IsNullOrWhiteSpace(terminoBusqueda))">
+                    <i class="bi bi-search"></i> BUSCAR
+                </button>
+
+                @if (criterioSeleccionado == "Carrera" && listaResultados.Any())
+                {
+                    <button class="btn btn-success fw-bold shadow-sm px-3 ms-2" @onclick="ProcesarCarreraMasivo" disabled="@estaBuscando">
+                        @if (estaBuscando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                        }
+                        <i class="bi bi-cpu-fill"></i> ANALIZAR CARRERA
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* --- TABLA DE RESULTADOS --- *@
+    @if (listaResultados.Any())
+    {
+        <div class="table-responsive rounded shadow-sm border bg-white mb-4" style="max-height: 350px; overflow-y: auto;">
+            <table class="table table-hover align-middle m-0">
+                <thead class="table-light sticky-top small fw-bold text-uppercase">
+                    <tr>
+                        <th style="width: 45%">Docente</th>
+                        <th style="width: 30%">Carrera</th>
+                        <th class="text-center" style="width: 15%">Estado</th>
+                        <th class="text-center" style="width: 10%">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var docente in listaResultados)
+                    {
+                        <tr class="@(docenteEncontrado?.Id == docente.Id ? "table-primary shadow-sm" : "")">
+                            <td class="fw-bold">@docente.NombreProfesor</td>
+                            <td>
+                                <span class="badge bg-secondary opacity-75">@(docente.Carrera ?? "N/A")</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @(docente.Estado == 2 ? "bg-success" : docente.Estado == 3 ? "bg-info" : "bg-warning text-dark")">
+                                    @(docente.Estado == 2 ? "ENVIADO" : docente.Estado == 3 ? "PROCESANDO" : "PENDIENTE")
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-primary fw-bold" @onclick="() => VerDetalleFicha(docente.Id)">
+                                    VER FICHA
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @* --- FICHA ACADÉMICA CON EFECTO FLASH --- *@
+    @if (docenteEncontrado != null)
+    {
+        <div class="card shadow border-0 overflow-hidden rounded-3 mb-5 animated fadeIn @(mostrandoFlash ? "unach-flash" : "")">
+            <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-uppercase">Ficha Técnica: @docenteEncontrado.NombreProfesor</h5>
+                <button class="btn btn-warning btn-sm fw-bold" @onclick="ReanalizarIndividual" disabled="@estaBuscando">
+                    @if (estaBuscando)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                    }
+                    RE-ANALIZAR
+                </button>
+            </div>
+            <div class="card-body p-4 bg-white">
+                <div class="row align-items-center mb-4">
+                    <div class="col-md-7 border-end">
+                        <label class="small text-muted text-uppercase fw-bold">Docente Universitario</label>
+                        <p class="h4 fw-bold text-dark">@docenteEncontrado.NombreProfesor</p>
+                        <p class="mb-0 text-muted">Cédula: @docenteEncontrado.Cedula</p>
+                    </div>
+                    <div class="col-md-5 text-center">
+                        <label class="small text-muted text-uppercase fw-bold d-block">Promedio Final (SP)</label>
+                        <h1 class="display-4 fw-bold text-primary mb-0">@(docenteEncontrado.PromedioFinal?.ToString("F2") ?? "0.00")</h1>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-3 text-secondary text-uppercase small">Calificaciones por Pregunta</h6>
+                <div class="row row-cols-2 row-cols-md-5 g-2">
+                    @for (int i = 1; i <= 10; i++)
+                    {
+                        var index = i;
+                        var valor = typeof(Evaluacion).GetProperty($"Pregunta{index}")?.GetValue(docenteEncontrado);
+                        <div class="col">
+                            <div class="p-2 border rounded bg-light text-center shadow-sm">
+                                <span class="d-block small fw-bold text-muted border-bottom mb-1">P@(index)</span>
+                                <span class="h6 fw-bold text-primary mb-0">@valor</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

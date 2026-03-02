@@ -1,0 +1,22 @@
+﻿@inherits LayoutComponentBase
+
+<div class="unach-container">
+    <aside class="unach-sidebar">
+        <NavMenu />
+    </aside>
+
+    <main class="unach-main">
+        <header class="unach-header px-4 shadow-sm">
+            <span class="text-muted fw-bold small">UNIVERSIDAD NACIONAL DE CHIMBORAZO</span>
+            <a href="#" class="unach-about-btn">Acerca de</a>
+        </header>
+
+        <section class="unach-body p-4">
+            @Body
+        </section>
+    </main>
+</div>
+
+@* --- SUPERVISOR GLOBAL --- *@
+@* Este componente se encarga de mostrar las alertas rojas cuando la API falla *@
+<AlertaServidor />

@@ -1,0 +1,150 @@
+﻿@page "/dashboard"
+@using AnalizadorProcesosWeb.Models
+@using System.Net.Http.Json
+@* MODIFICACIÓN: Se eliminaron las líneas @inject porque ya están definidas en Dashboard.razor.cs *@
+
+<div class="container-fluid px-4 py-3 bg-light min-vh-100">
+    @* --- CABECERA DE CONTROL --- *@
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold text-dark mb-0">
+                <i class="bi bi-graph-up-arrow text-primary me-2"></i> Inteligencia Académica UNACH
+            </h2>
+            <p class="text-muted mb-0">
+                Sincronización en tiempo real: <span class="text-primary fw-bold">@ultimaSincronizacion.ToString("HH:mm:ss")</span>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-white border shadow-sm" @onclick="CargarDatosIniciales" title="Refrescar desde SQL">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+            <button class="btn btn-success shadow-sm fw-bold px-4" @onclick="ExportarReporte">
+                <i class="bi bi-file-earmark-spreadsheet me-2"></i> EXPORTAR REPORTE
+            </button>
+        </div>
+    </div>
+
+    @* --- FILTROS DE INTELIGENCIA --- *@
+    <div class="card shadow-sm border-0 mb-4 rounded-3">
+        <div class="card-body py-3">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold text-uppercase text-muted">Facultad Académica</label>
+                    <select class="form-select shadow-none" @onchange="OnFacultadChanged">
+                        <option value="0">Todas las Facultades</option>
+                        @foreach (var f in facultades)
+                        {
+                            <option value="@f.Id">@f.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold text-uppercase text-muted">Carrera Universitaria</label>
+                    <select class="form-select shadow-none" @bind="selectedCarreraId" disabled="@(selectedFacultadId == 0)">
+                        <option value="0">Todas las Carreras</option>
+                        @foreach (var c in carrerasFiltradas)
+                        {
+                            <option value="@c.Id">@c.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-primary w-100 fw-bold py-2 shadow-sm" @onclick="ActualizarVista" disabled="@estaCargando">
+                        @if (estaCargando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                        }
+                        <i class="bi bi-funnel-fill me-1"></i> FILTRAR
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* --- INDICADORES CLAVE (KPIs) --- *@
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 border-start border-primary border-5">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase">Promedio General (Vigente)</div>
+                    <div class="h2 fw-bold text-primary mb-0">@promedioFinal.ToString("F2")</div>
+                    <div class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar" style="width: @(promedioFinal * 20)%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 border-start border-success border-5">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase">Docentes Procesados</div>
+                    <div class="h2 fw-bold text-success mb-0">@evaluacionesFiltradas.Count(x => x.Estado == 2)</div>
+                    <small class="text-muted">Resultados listos en SQL</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 border-start border-warning border-5">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase">En Proceso/Pendientes</div>
+                    <div class="h2 fw-bold text-warning mb-0">@evaluacionesFiltradas.Count(x => x.Estado == 1 || x.Estado == 3)</div>
+                    <small class="text-muted">Esperando análisis</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 border-start border-info border-5">
+                <div class="card-body">
+                    <div class="text-muted small fw-bold text-uppercase">Participación</div>
+                    <div class="h2 fw-bold text-info mb-0">@CalcularParticipacion()%</div>
+                    <small class="text-muted">Avance del proceso actual</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* --- GRÁFICOS Y RANKING --- *@
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-bar-chart-fill text-muted me-2"></i> Rendimiento por Carrera</h5>
+                </div>
+                <div class="card-body p-4" style="min-height: 450px;">
+                    @if (estaCargando)
+                    {
+                        <div class="d-flex h-100 justify-content-center align-items-center mt-5">
+                            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <canvas id="graficoFacultades"></canvas>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100 rounded-3">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-award-fill text-warning me-2"></i> Mejores Evaluados (Carreras)</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    @if (!rankingTop.Any())
+                    {
+                        <div class="p-4 text-center text-muted">No hay datos procesados para mostrar.</div>
+                    }
+                    @foreach (var item in rankingTop)
+                    {
+                        <div class="list-group-item py-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="fw-bold text-truncate me-2" style="max-width: 200px;">@item.Label</div>
+                                <span class="badge bg-primary rounded-pill">@item.Value.ToString("F2")</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
